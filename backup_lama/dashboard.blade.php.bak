@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>NusaSmoke — Big Data Air Quality & Karhutla</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 p-6 max-w-5xl mx-auto font-sans">
+
+    <div class="flex flex-wrap justify-between items-center gap-4 border-b border-slate-800 pb-4 mb-6">
+        <div>
+            <h1 class="text-xl font-bold">NusaSmoke Big Data Monitor</h1>
+            <p class="text-xs text-slate-400">Open-Meteo Live API + NASA FIRMS + 526.080 Baris Historis (2023–2025)</p>
+        </div>
+
+        <form method="GET" class="flex gap-2">
+            <select name="city_id" class="bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm">
+                @foreach($cities as $city)
+                    <option value="{{ $city->id }}" @selected($city->id == $selectedCity->id)>
+                        {{ $city->name }}
+                    </option>
+                @endforeach
+            </select>
+            <select name="year" class="bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm">
+                @foreach([2023, 2024, 2025] as $y)
+                    <option value="{{ $y }}" @selected($y == $year)>{{ $y }}</option>
+                @endforeach
+            </select>
+            <button class="bg-blue-600 hover:bg-blue-500 px-4 py-1.5 rounded text-sm font-medium">Filter</button>
+        </form>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-slate-900 p-4 rounded-lg border border-slate-800">
+            <p class="text-xs text-slate-400">Live PM2.5 ({{ $selectedCity->name }})</p>
+            <p class="text-2xl font-bold mt-1">{{ $liveAir['pm2_5'] ?? '-' }} <span class="text-xs font-normal">µg/m³</span></p>
+            <span class="inline-block mt-2 text-xs px-2 py-0.5 rounded {{ $ispuStatus['color'] }}">{{ $ispuStatus['label'] }}</span>
+        </div>
+
+        <div class="bg-slate-900 p-4 rounded-lg border border-slate-800">
+            <p class="text-xs text-slate-400">Rata-rata PM2.5 ({{ $year }})</p>
+            <p class="text-2xl font-bold mt-1">{{ $stats->avg_pm25 ?? 0 }} <span class="text-xs font-normal">µg/m³</span></p>
+            <p class="text-xs text-slate-500 mt-2">Puncak: {{ $stats->max_pm25 ?? 0 }} µg/m³</p>
+        </div>
+
+        <div class="bg-slate-900 p-4 rounded-lg border border-slate-800">
+            <p class="text-xs text-slate-400">Jam Tidak Sehat ({{ $year }})</p>
+            <p class="text-2xl font-bold mt-1 text-orange-400">{{ number_format($stats->unhealthy_hours ?? 0) }} <span class="text-xs font-normal">jam</span></p>
+            <p class="text-xs text-slate-500 mt-2">Dari {{ number_format($stats->total_rows ?? 0) }} record/kota</p>
+        </div>
+
+        <div class="bg-slate-900 p-4 rounded-lg border border-slate-800">
+            <p class="text-xs text-slate-400">Titik Api Radius Kota ({{ $year }})</p>
+            <p class="text-2xl font-bold mt-1 text-red-400">{{ number_format($hotspotCount) }}</p>
+            <p class="text-xs text-slate-500 mt-2">Sumber: NASA FIRMS</p>
+        </div>
+    </div>
+
+    <div class="bg-slate-900 p-4 rounded-lg border border-slate-800">
+        <h2 class="text-sm font-semibold mb-3">Tren Bulanan PM2.5 — {{ $selectedCity->name }} ({{ $year }})</h2>
+        <canvas id="trendChart" height="90"></canvas>
+    </div>
+
+    <script>
+        const data = @json($monthlyTrend);
+        new Chart(document.getElementById('trendChart'), {
+            type: 'line',
+            data: {
+                labels: data.map(d => 'Bulan ' + d.month),
+                datasets: [{
+                    label: 'Rata-rata PM2.5 (µg/m³)',
+                    data: data.map(d => d.avg_pm25),
+                    borderColor: '#38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: { plugins: { legend: { display: false } } }
+        });
+    </script>
+</body>
+</html>
