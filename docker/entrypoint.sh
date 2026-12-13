@@ -25,9 +25,8 @@ fi
 
 # Warm Laravel caches with current environment variables
 php artisan config:clear >/dev/null 2>&1 || true
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
+php artisan config:cache || true
+php artisan view:cache || true
 
 # Ensure runtime permissions for Apache user (after cache & WAL files are prepared)
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database
