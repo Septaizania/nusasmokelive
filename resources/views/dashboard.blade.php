@@ -20,6 +20,7 @@
             </label>
             <label>Tahun
                 <select id="yearSelect">
+                    <option>2026</option>
                     <option>2025</option>
                     <option>2024</option>
                     <option>2023</option>
